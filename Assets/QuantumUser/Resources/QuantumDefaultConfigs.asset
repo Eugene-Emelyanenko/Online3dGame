@@ -110,6 +110,12 @@ MonoBehaviour:
     SystemName: 
     StartDisabled: 0
     Children: []
+  - SystemType:
+      AssemblyQualifiedName: Quantum.CharacterMovementSystem, Quantum.Simulation,
+        Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    SystemName: 
+    StartDisabled: 0
+    Children: []
 --- !u!114 &-5524120048892913056
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -195,11 +201,11 @@ MonoBehaviour:
     X:
       RawValue: 0
     Y:
-      RawValue: 32768
+      RawValue: 65536
     Z:
       RawValue: 0
   Radius:
-    RawValue: 32768
+    RawValue: 65536
   MaxPenetration:
     RawValue: 3277
   PenetrationCorrection:
@@ -212,13 +218,13 @@ MonoBehaviour:
   UseManifoldNormal: 0
   AirControl: 1
   Acceleration:
-    RawValue: 1638400
+    RawValue: 1310720
   Braking:
     RawValue: 655360
   BaseJumpImpulse:
-    RawValue: 262144
+    RawValue: 393216
   MaxSpeed:
-    RawValue: 196608
+    RawValue: 393216
   Gravity:
     X:
       RawValue: 0
@@ -268,9 +274,9 @@ MonoBehaviour:
     RawValue: 0
   RestitutionCombineFunction: 3
   FrictionStatic:
-    RawValue: 39322
+    RawValue: 0
   FrictionDynamic:
-    RawValue: 39322
+    RawValue: 0
   FrictionCombineFunction: 3
 --- !u!114 &8722207843403204197
 MonoBehaviour:

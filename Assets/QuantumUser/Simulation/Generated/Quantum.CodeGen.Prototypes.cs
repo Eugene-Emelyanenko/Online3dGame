@@ -50,12 +50,99 @@ namespace Quantum.Prototypes {
   #endif //;
   
   [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.CustomCharacterController3D))]
+  public unsafe partial class CustomCharacterController3DPrototype : ComponentPrototype<Quantum.CustomCharacterController3D> {
+    public AssetRef<SurfaceQuerySettings> QuerySettings;
+    public QBoolean Grounded;
+    public FPVector3 Velocity;
+    public FP MaxSpeed;
+    public Quantum.Prototypes.SurfaceQueryResultPrototype LastQueryResult;
+    partial void MaterializeUser(Frame frame, ref Quantum.CustomCharacterController3D result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.CustomCharacterController3D component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.CustomCharacterController3D result, in PrototypeMaterializationContext context = default) {
+        result.QuerySettings = this.QuerySettings;
+        result.Grounded = this.Grounded;
+        result.Velocity = this.Velocity;
+        result.MaxSpeed = this.MaxSpeed;
+        this.LastQueryResult.Materialize(frame, ref result.LastQueryResult, in context);
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
   [Quantum.Prototypes.Prototype(typeof(Quantum.Input))]
   public unsafe partial class InputPrototype : StructPrototype {
-    [HideInInspector()]
-    public Int32 _empty_prototype_dummy_field_;
+    public FPVector2 Direction;
+    public Button Jump;
+    public Button Sprint;
     partial void MaterializeUser(Frame frame, ref Quantum.Input result, in PrototypeMaterializationContext context);
     public void Materialize(Frame frame, ref Quantum.Input result, in PrototypeMaterializationContext context = default) {
+        result.Direction = this.Direction;
+        result.Jump = this.Jump;
+        result.Sprint = this.Sprint;
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.MoveConfig))]
+  public unsafe partial class MoveConfigPrototype : ComponentPrototype<Quantum.MoveConfig> {
+    public FP WalkSpeed;
+    public FP SprintSpeed;
+    partial void MaterializeUser(Frame frame, ref Quantum.MoveConfig result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.MoveConfig component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.MoveConfig result, in PrototypeMaterializationContext context = default) {
+        result.WalkSpeed = this.WalkSpeed;
+        result.SprintSpeed = this.SprintSpeed;
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.PlayerLink))]
+  public unsafe partial class PlayerLinkPrototype : ComponentPrototype<Quantum.PlayerLink> {
+    public PlayerRef Player;
+    partial void MaterializeUser(Frame frame, ref Quantum.PlayerLink result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+        Quantum.PlayerLink component = default;
+        Materialize((Frame)f, ref component, in context);
+        return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.PlayerLink result, in PrototypeMaterializationContext context = default) {
+        result.Player = this.Player;
+        MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.SurfaceQueryResult))]
+  public unsafe partial class SurfaceQueryResultPrototype : StructPrototype {
+    public Quantum.QEnum32<SurfaceMovementType> Type;
+    public FPVector3 NearestNormal;
+    public FPVector3 AvgNormal;
+    public FPVector3 GroundNormal;
+    public FPVector3 Tangent;
+    public FPVector3 SlopeTangent;
+    public FPVector3 Correction;
+    public FP Penetration;
+    public QBoolean Grounded;
+    public Int32 Contacts;
+    partial void MaterializeUser(Frame frame, ref Quantum.SurfaceQueryResult result, in PrototypeMaterializationContext context);
+    public void Materialize(Frame frame, ref Quantum.SurfaceQueryResult result, in PrototypeMaterializationContext context = default) {
+        result.Type = this.Type;
+        result.NearestNormal = this.NearestNormal;
+        result.AvgNormal = this.AvgNormal;
+        result.GroundNormal = this.GroundNormal;
+        result.Tangent = this.Tangent;
+        result.SlopeTangent = this.SlopeTangent;
+        result.Correction = this.Correction;
+        result.Penetration = this.Penetration;
+        result.Grounded = this.Grounded;
+        result.Contacts = this.Contacts;
         MaterializeUser(frame, ref result, in context);
     }
   }

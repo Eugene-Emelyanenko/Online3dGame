@@ -49,8 +49,16 @@ namespace Quantum {
   using RuntimeInitializeOnLoadMethodAttribute = UnityEngine.RuntimeInitializeOnLoadMethodAttribute;
   #endif //;
   
+  public enum SurfaceMovementType : int {
+    None,
+    FreeFall,
+    SlopeFall,
+    Horizontal,
+  }
   [System.FlagsAttribute()]
   public enum InputButtons : int {
+    Jump = 1 << 0,
+    Sprint = 1 << 1,
   }
   public static unsafe partial class FlagsExtensions {
     public static Boolean IsFlagSet(this InputButtons self, InputButtons flag) {
@@ -511,13 +519,20 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct Input {
-    public const Int32 SIZE = 4;
-    public const Int32 ALIGNMENT = 4;
+    public const Int32 SIZE = 40;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(24)]
+    public FPVector2 Direction;
     [FieldOffset(0)]
-    private fixed Byte _alignment_padding_[4];
+    public Button Jump;
+    [FieldOffset(12)]
+    public Button Sprint;
     public override readonly Int32 GetHashCode() {
       unchecked { 
         var hash = 19249;
+        hash = hash * 31 + Direction.GetHashCode();
+        hash = hash * 31 + Jump.GetHashCode();
+        hash = hash * 31 + Sprint.GetHashCode();
         return hash;
       }
     }
@@ -526,21 +541,82 @@ namespace Quantum {
     }
     public Boolean IsDown(InputButtons button) {
       switch (button) {
+        case InputButtons.Jump: return Jump.IsDown;
+        case InputButtons.Sprint: return Sprint.IsDown;
         default: return false;
       }
     }
     public Boolean WasPressed(InputButtons button) {
       switch (button) {
+        case InputButtons.Jump: return Jump.WasPressed;
+        case InputButtons.Sprint: return Sprint.WasPressed;
         default: return false;
       }
     }
     static partial void SerializeCodeGen(void* ptr, FrameSerializer serializer) {
         var p = (Input*)ptr;
+        Button.Serialize(&p->Jump, serializer);
+        Button.Serialize(&p->Sprint, serializer);
+        FPVector2.Serialize(&p->Direction, serializer);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct SurfaceQueryResult {
+    public const Int32 SIZE = 168;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(8)]
+    public SurfaceMovementType Type;
+    [FieldOffset(96)]
+    public FPVector3 NearestNormal;
+    [FieldOffset(24)]
+    public FPVector3 AvgNormal;
+    [FieldOffset(72)]
+    public FPVector3 GroundNormal;
+    [FieldOffset(144)]
+    public FPVector3 Tangent;
+    [FieldOffset(120)]
+    public FPVector3 SlopeTangent;
+    [FieldOffset(48)]
+    public FPVector3 Correction;
+    [FieldOffset(16)]
+    public FP Penetration;
+    [FieldOffset(4)]
+    public QBoolean Grounded;
+    [FieldOffset(0)]
+    public Int32 Contacts;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 7793;
+        hash = hash * 31 + (Int32)Type;
+        hash = hash * 31 + NearestNormal.GetHashCode();
+        hash = hash * 31 + AvgNormal.GetHashCode();
+        hash = hash * 31 + GroundNormal.GetHashCode();
+        hash = hash * 31 + Tangent.GetHashCode();
+        hash = hash * 31 + SlopeTangent.GetHashCode();
+        hash = hash * 31 + Correction.GetHashCode();
+        hash = hash * 31 + Penetration.GetHashCode();
+        hash = hash * 31 + Grounded.GetHashCode();
+        hash = hash * 31 + Contacts.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+        var p = (SurfaceQueryResult*)ptr;
+        serializer.Stream.Serialize(&p->Contacts);
+        QBoolean.Serialize(&p->Grounded, serializer);
+        serializer.Stream.Serialize((Int32*)&p->Type);
+        FP.Serialize(&p->Penetration, serializer);
+        FPVector3.Serialize(&p->AvgNormal, serializer);
+        FPVector3.Serialize(&p->Correction, serializer);
+        FPVector3.Serialize(&p->GroundNormal, serializer);
+        FPVector3.Serialize(&p->NearestNormal, serializer);
+        FPVector3.Serialize(&p->SlopeTangent, serializer);
+        FPVector3.Serialize(&p->Tangent, serializer);
     }
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct _globals_ {
-    public const Int32 SIZE = 640;
+    public const Int32 SIZE = 856;
     public const Int32 ALIGNMENT = 8;
     [FieldOffset(0)]
     public AssetRef<Map> Map;
@@ -562,14 +638,14 @@ namespace Quantum {
     public PhysicsSceneSettings PhysicsSettings;
     [FieldOffset(600)]
     public Int32 PlayerConnectedCount;
-    [FieldOffset(604)]
+    [FieldOffset(608)]
     [FramePrinter.FixedArrayAttribute(typeof(Input), 6)]
-    private fixed Byte _input_[24];
-    [FieldOffset(632)]
+    private fixed Byte _input_[240];
+    [FieldOffset(848)]
     public BitSet6 PlayerLastConnectionState;
     public readonly FixedArray<Input> input {
       get {
-        fixed (byte* p = _input_) { return new FixedArray<Input>(p, 4, 6); }
+        fixed (byte* p = _input_) { return new FixedArray<Input>(p, 40, 6); }
       }
     }
     public override readonly Int32 GetHashCode() {
@@ -606,6 +682,80 @@ namespace Quantum {
         Quantum.BitSet6.Serialize(&p->PlayerLastConnectionState, serializer);
     }
   }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct CustomCharacterController3D : Quantum.IComponent {
+    public const Int32 SIZE = 216;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(8)]
+    public AssetRef<SurfaceQuerySettings> QuerySettings;
+    [FieldOffset(0)]
+    public QBoolean Grounded;
+    [FieldOffset(24)]
+    public FPVector3 Velocity;
+    [FieldOffset(16)]
+    public FP MaxSpeed;
+    [FieldOffset(48)]
+    public SurfaceQueryResult LastQueryResult;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 15683;
+        hash = hash * 31 + QuerySettings.GetHashCode();
+        hash = hash * 31 + Grounded.GetHashCode();
+        hash = hash * 31 + Velocity.GetHashCode();
+        hash = hash * 31 + MaxSpeed.GetHashCode();
+        hash = hash * 31 + LastQueryResult.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+        var p = (CustomCharacterController3D*)ptr;
+        QBoolean.Serialize(&p->Grounded, serializer);
+        AssetRef.Serialize(&p->QuerySettings, serializer);
+        FP.Serialize(&p->MaxSpeed, serializer);
+        FPVector3.Serialize(&p->Velocity, serializer);
+        Quantum.SurfaceQueryResult.Serialize(&p->LastQueryResult, serializer);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct MoveConfig : Quantum.IComponent {
+    public const Int32 SIZE = 16;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(8)]
+    public FP WalkSpeed;
+    [FieldOffset(0)]
+    public FP SprintSpeed;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 20021;
+        hash = hash * 31 + WalkSpeed.GetHashCode();
+        hash = hash * 31 + SprintSpeed.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+        var p = (MoveConfig*)ptr;
+        FP.Serialize(&p->SprintSpeed, serializer);
+        FP.Serialize(&p->WalkSpeed, serializer);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct PlayerLink : Quantum.IComponent {
+    public const Int32 SIZE = 4;
+    public const Int32 ALIGNMENT = 4;
+    [FieldOffset(0)]
+    public PlayerRef Player;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 21391;
+        hash = hash * 31 + Player.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+        var p = (PlayerLink*)ptr;
+        PlayerRef.Serialize(&p->Player, serializer);
+    }
+  }
   public static unsafe partial class Constants {
   }
   public unsafe partial class Frame {
@@ -626,8 +776,12 @@ namespace Quantum {
       BuildSignalsArrayOnComponentRemoved<CharacterController2D>();
       BuildSignalsArrayOnComponentAdded<CharacterController3D>();
       BuildSignalsArrayOnComponentRemoved<CharacterController3D>();
+      BuildSignalsArrayOnComponentAdded<Quantum.CustomCharacterController3D>();
+      BuildSignalsArrayOnComponentRemoved<Quantum.CustomCharacterController3D>();
       BuildSignalsArrayOnComponentAdded<MapEntityLink>();
       BuildSignalsArrayOnComponentRemoved<MapEntityLink>();
+      BuildSignalsArrayOnComponentAdded<Quantum.MoveConfig>();
+      BuildSignalsArrayOnComponentRemoved<Quantum.MoveConfig>();
       BuildSignalsArrayOnComponentAdded<NavMeshAvoidanceAgent>();
       BuildSignalsArrayOnComponentRemoved<NavMeshAvoidanceAgent>();
       BuildSignalsArrayOnComponentAdded<NavMeshAvoidanceObstacle>();
@@ -652,6 +806,8 @@ namespace Quantum {
       BuildSignalsArrayOnComponentRemoved<PhysicsJoints2D>();
       BuildSignalsArrayOnComponentAdded<PhysicsJoints3D>();
       BuildSignalsArrayOnComponentRemoved<PhysicsJoints3D>();
+      BuildSignalsArrayOnComponentAdded<Quantum.PlayerLink>();
+      BuildSignalsArrayOnComponentRemoved<Quantum.PlayerLink>();
       BuildSignalsArrayOnComponentAdded<Transform2D>();
       BuildSignalsArrayOnComponentRemoved<Transform2D>();
       BuildSignalsArrayOnComponentAdded<Transform2DVertical>();
@@ -664,6 +820,9 @@ namespace Quantum {
     partial void SetPlayerInputCodeGen(PlayerRef player, Input input) {
       if ((int)player >= (int)_globals->input.Length) { throw new System.ArgumentOutOfRangeException("player"); }
       var i = _globals->input.GetPointer(player);
+      i->Direction = input.Direction;
+      i->Jump = i->Jump.Update(this.Number, input.Jump);
+      i->Sprint = i->Sprint.Update(this.Number, input.Sprint);
     }
     public Input* GetPlayerInput(PlayerRef player) {
       if ((int)player >= (int)_globals->input.Length) { throw new System.ArgumentOutOfRangeException("player"); }
@@ -701,6 +860,7 @@ namespace Quantum {
       typeRegistry.Register(typeof(ColorRGBA), ColorRGBA.SIZE);
       typeRegistry.Register(typeof(ComponentPrototypeRef), ComponentPrototypeRef.SIZE);
       typeRegistry.Register(typeof(ComponentTypeRef), ComponentTypeRef.SIZE);
+      typeRegistry.Register(typeof(Quantum.CustomCharacterController3D), Quantum.CustomCharacterController3D.SIZE);
       typeRegistry.Register(typeof(DistanceJoint), DistanceJoint.SIZE);
       typeRegistry.Register(typeof(DistanceJoint3D), DistanceJoint3D.SIZE);
       typeRegistry.Register(typeof(EntityPrototypeRef), EntityPrototypeRef.SIZE);
@@ -732,6 +892,7 @@ namespace Quantum {
       typeRegistry.Register(typeof(LayerMask), LayerMask.SIZE);
       typeRegistry.Register(typeof(MapEntityId), MapEntityId.SIZE);
       typeRegistry.Register(typeof(MapEntityLink), MapEntityLink.SIZE);
+      typeRegistry.Register(typeof(Quantum.MoveConfig), Quantum.MoveConfig.SIZE);
       typeRegistry.Register(typeof(NavMeshAvoidanceAgent), NavMeshAvoidanceAgent.SIZE);
       typeRegistry.Register(typeof(NavMeshAvoidanceObstacle), NavMeshAvoidanceObstacle.SIZE);
       typeRegistry.Register(typeof(NavMeshPathfinder), NavMeshPathfinder.SIZE);
@@ -752,6 +913,7 @@ namespace Quantum {
       typeRegistry.Register(typeof(PhysicsJoints3D), PhysicsJoints3D.SIZE);
       typeRegistry.Register(typeof(PhysicsQueryRef), PhysicsQueryRef.SIZE);
       typeRegistry.Register(typeof(PhysicsSceneSettings), PhysicsSceneSettings.SIZE);
+      typeRegistry.Register(typeof(Quantum.PlayerLink), Quantum.PlayerLink.SIZE);
       typeRegistry.Register(typeof(PlayerRef), PlayerRef.SIZE);
       typeRegistry.Register(typeof(Ptr), Ptr.SIZE);
       typeRegistry.Register(typeof(QBoolean), QBoolean.SIZE);
@@ -762,6 +924,8 @@ namespace Quantum {
       typeRegistry.Register(typeof(Shape3D), Shape3D.SIZE);
       typeRegistry.Register(typeof(SpringJoint), SpringJoint.SIZE);
       typeRegistry.Register(typeof(SpringJoint3D), SpringJoint3D.SIZE);
+      typeRegistry.Register(typeof(Quantum.SurfaceMovementType), 4);
+      typeRegistry.Register(typeof(Quantum.SurfaceQueryResult), Quantum.SurfaceQueryResult.SIZE);
       typeRegistry.Register(typeof(Transform2D), Transform2D.SIZE);
       typeRegistry.Register(typeof(Transform2DVertical), Transform2DVertical.SIZE);
       typeRegistry.Register(typeof(Transform3D), Transform3D.SIZE);
@@ -769,8 +933,11 @@ namespace Quantum {
       typeRegistry.Register(typeof(Quantum._globals_), Quantum._globals_.SIZE);
     }
     static partial void InitComponentTypeIdGen() {
-      ComponentTypeId.Reset(ComponentTypeId.BuiltInComponentCount + 0)
+      ComponentTypeId.Reset(ComponentTypeId.BuiltInComponentCount + 3)
         .AddBuiltInComponents()
+        .Add<Quantum.CustomCharacterController3D>(Quantum.CustomCharacterController3D.Serialize, null, null, ComponentFlags.None)
+        .Add<Quantum.MoveConfig>(Quantum.MoveConfig.Serialize, null, null, ComponentFlags.None)
+        .Add<Quantum.PlayerLink>(Quantum.PlayerLink.Serialize, null, null, ComponentFlags.None)
         .Finish();
     }
     [Preserve()]
@@ -779,6 +946,7 @@ namespace Quantum {
       FramePrinter.EnsurePrimitiveNotStripped<CallbackFlags>();
       FramePrinter.EnsurePrimitiveNotStripped<Quantum.InputButtons>();
       FramePrinter.EnsurePrimitiveNotStripped<QueryOptions>();
+      FramePrinter.EnsurePrimitiveNotStripped<Quantum.SurfaceMovementType>();
     }
   }
 }

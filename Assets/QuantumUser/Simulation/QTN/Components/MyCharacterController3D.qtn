@@ -1,0 +1,29 @@
+﻿asset SurfaceQuerySettings;
+
+enum SurfaceMovementType{
+    None,
+    FreeFall,
+    SlopeFall,
+    Horizontal,
+}
+
+struct SurfaceQueryResult{
+    SurfaceMovementType Type;
+    FPVector3 NearestNormal;
+    FPVector3 AvgNormal;
+    FPVector3 GroundNormal;
+    FPVector3 Tangent;
+    FPVector3 SlopeTangent;
+    FPVector3 Correction;
+    FP Penetration;
+    bool Grounded;
+    int Contacts;
+}
+
+component CustomCharacterController3D{
+    AssetRef<SurfaceQuerySettings> QuerySettings;
+    Boolean Grounded;
+    FPVector3 Velocity;
+    FP MaxSpeed;
+    SurfaceQueryResult LastQueryResult;
+}

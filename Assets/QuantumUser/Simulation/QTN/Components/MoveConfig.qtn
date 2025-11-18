@@ -1,0 +1,4 @@
+﻿component MoveConfig{
+    FP WalkSpeed;
+    FP SprintSpeed;
+}
